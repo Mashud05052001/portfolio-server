@@ -6,7 +6,7 @@ import AppError from '../errors/AppError';
 import auth from '../middleware/auth';
 import { imageForm } from '../middleware/fileUpload';
 import catchAsync from '../utils/catchAsync';
-import { deleteImage, saveWithImage } from '../utils/image';
+import { saveWithImage } from '../utils/image';
 import sendResponse from '../utils/sendResponse';
 import { createSlug } from '../utils/slug';
 import { TContentType, TItem } from './createItemModel';
@@ -159,11 +159,9 @@ const createCrudRouter = (
       }
 
       const item = await findItem(req.params.id, false);
-      const oldImage = item.image;
       await saveWithImage(req.file, (image) =>
         item.set({ ...data, ...image }).save(),
       );
-      if (req.file && oldImage) await deleteImage(oldImage);
       sendResponse(res, `${name} is updated successfully`, item);
     }),
   );
@@ -175,6 +173,17 @@ const createCrudRouter = (
       const item = await findItem(req.params.id, false);
       await item.set({ isDeleted: true }).save();
       sendResponse(res, `${name} is deleted successfully`, item);
+    }),
+  );
+
+  // Only for deleted items, so nothing visible is lost by one wrong click.
+  router.delete(
+    '/:id/forever',
+    auth,
+    catchAsync(async (req, res) => {
+      const item = await findItem(req.params.id, true);
+      await item.deleteOne();
+      sendResponse(res, `${name} is deleted forever`);
     }),
   );
 

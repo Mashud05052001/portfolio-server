@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import config from './app/config';
 import globalErrorHandler from './app/errors/globalErrorHandler';
+import requestLimit from './app/middleware/requestLimit';
 import notFound from './app/middleware/notFound';
 import { AllRoutes } from './app/routes';
 import sendResponse from './app/utils/sendResponse';
@@ -14,6 +15,11 @@ app.disable('x-powered-by');
 // address. Locally nothing does, so the header must not be trusted.
 app.set('trust proxy', config.isProduction ? 1 : false);
 
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
+app.use(requestLimit);
 app.use(cors({ origin: config.clientUrls, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());

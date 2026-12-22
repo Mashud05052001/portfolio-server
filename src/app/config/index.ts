@@ -20,15 +20,12 @@ const envSchema = z
       .email('ADMIN_EMAIL must be an email address')
       .trim()
       .toLowerCase(),
-    // bcrypt reads only the first 72 bytes of a password.
-    ADMIN_PASSWORD: z
-      .string({ error: 'ADMIN_PASSWORD is missing' })
-      .min(10, 'ADMIN_PASSWORD needs at least 10 characters')
-      .refine(
-        (value) => Buffer.byteLength(value) <= 72,
-        'ADMIN_PASSWORD is too long',
+    ADMIN_PASSWORD_HASH: z
+      .string({ error: 'ADMIN_PASSWORD_HASH is missing' })
+      .regex(
+        /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/,
+        'ADMIN_PASSWORD_HASH must be a hash. Make one with: npm run hash-password',
       ),
-    BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 
     JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
     JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
@@ -40,7 +37,18 @@ const envSchema = z
     // website pass on each visitor's own address for the login limit.
     PROXY_SECRET: secret('PROXY_SECRET').or(z.literal('')).optional(),
 
-    // Optional: without these three, everything except image upload works.
+    // Optional: the Gmail account that sends contact messages and login alerts.
+    CONTACT_EMAIL_USER: z.string().optional(),
+    // Google shows it in groups of four, but the spaces are not part of it.
+    CONTACT_EMAIL_APP_PASSWORD: z
+      .string()
+      .transform((value) => value.replace(/\s/g, ''))
+      .optional(),
+
+    // Optional: Vercel sends this along when it starts the daily backup.
+    CRON_SECRET: secret('CRON_SECRET').or(z.literal('')).optional(),
+
+    // Optional: without these three, image upload and backups don't work.
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
@@ -65,14 +73,18 @@ export default {
   port: env.PORT,
   databaseUrl: env.DATABASE_URL,
   adminEmail: env.ADMIN_EMAIL,
-  adminPassword: env.ADMIN_PASSWORD,
-  bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
+  adminPasswordHash: env.ADMIN_PASSWORD_HASH,
   jwtAccessSecret: env.JWT_ACCESS_SECRET,
   jwtRefreshSecret: env.JWT_REFRESH_SECRET,
   clientUrls: env.CLIENT_URLS.split(',').map((url) =>
     url.trim().replace(/\/$/, ''),
   ),
   proxySecret: env.PROXY_SECRET,
+  email: {
+    user: env.CONTACT_EMAIL_USER,
+    pass: env.CONTACT_EMAIL_APP_PASSWORD,
+  },
+  cronSecret: env.CRON_SECRET,
   cloudinary: {
     cloudName: env.CLOUDINARY_CLOUD_NAME,
     apiKey: env.CLOUDINARY_API_KEY,

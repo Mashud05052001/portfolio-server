@@ -4,7 +4,7 @@ import AppError from '../../errors/AppError';
 import auth from '../../middleware/auth';
 import { imageFile, pdfFile } from '../../middleware/fileUpload';
 import catchAsync from '../../utils/catchAsync';
-import { deleteImage, saveWithImage } from '../../utils/image';
+import { saveWithImage } from '../../utils/image';
 import sendResponse from '../../utils/sendResponse';
 import { Profile, StoredFile } from './profile.model';
 import { profileSchema } from './profile.validation';
@@ -52,11 +52,9 @@ router.put(
   imageFile,
   catchAsync(async (req, res) => {
     const profile = await findProfile();
-    const oldPhoto = profile.photo;
     await saveWithImage(req.file, ({ image }) =>
       profile.set({ photo: image }).save(),
     );
-    if (oldPhoto) await deleteImage(oldPhoto);
     sendResponse(res, 'Photo is updated successfully', profile);
   }),
 );

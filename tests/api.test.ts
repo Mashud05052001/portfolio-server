@@ -1,13 +1,13 @@
-import { images } from './setup';
+import { backups, emails, images, mail } from './setup';
 import assert from 'node:assert/strict';
 import { Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import app from '../src/app';
 import config from '../src/app/config';
-import { syncAdmin } from '../src/app/modules/auth/syncAdmin';
 import { contentTypes } from '../src/app/modules/content/contentTypes';
 import { prepare } from '../src/app/utils/prepare';
 
@@ -28,10 +28,14 @@ let server: Server;
 let baseUrl: string;
 let token: string;
 
+// A new address for each request, so the request limit isn't reached.
+let lastIp = 0;
+const getNewIp = () => `10.0.${lastIp >> 8}.${lastIp++ & 255}`;
+
 const send = async (
   method: string,
   path: string,
-  { token, body, file, cookie, ip = '1.1.1.1' }: TRequest = {},
+  { token, body, file, cookie, ip = getNewIp() }: TRequest = {},
 ) => {
   const headers: Record<string, string> = {
     'x-proxy-secret': 'p'.repeat(32),
@@ -62,12 +66,22 @@ const send = async (
   return { status: response.status, data: json?.data, json, response };
 };
 
-const login = (password: string, ip?: string, email = 'admin@test.com') =>
-  send('POST', '/auth/login', { body: { email, password }, ip });
+const login = (
+  password: string,
+  ip?: string,
+  email = 'admin@test.com',
+  cookie?: string,
+) => send('POST', '/auth/login', { body: { email, password }, ip, cookie });
+
+const getCookie = (response: Response, name: string) =>
+  response.headers.getSetCookie().find((text) => text.startsWith(`${name}=`)) ??
+  '';
 
 before(async () => {
   await mongoose.connect(config.databaseUrl);
   await mongoose.connection.dropDatabase();
+  // Accounts of another app, in case the database address is wrong.
+  await mongoose.connection.collection('users').insertMany([{}, {}]);
   await mongoose.disconnect();
   await prepare();
   server = app.listen(0);
@@ -172,6 +186,14 @@ const profile = {
   linkedin: '',
 };
 
+/** The first session ends in a test, so later ones start their own. */
+const getToken = async () => {
+  await mongoose.connection
+    .collection<{ _id: string }>('ratelimits')
+    .deleteOne({ _id: 'login-all' });
+  return (await login('first-password')).data.accessToken as string;
+};
+
 const assertHas = (actual: object, expected: object) =>
   assert.deepEqual({ ...actual, ...expected }, actual);
 
@@ -234,6 +256,15 @@ for (const [path, example] of Object.entries(examples)) {
 
     await send('PATCH', `${url}/${c}/restore`, { token });
     assert.deepEqual(await getIds(), [a, b, c]);
+
+    const extra = await send('POST', url, { token, body: example, file });
+    const forever = `${url}/${extra.data._id}/forever`;
+    assert.equal((await send('DELETE', forever)).status, 401);
+    assert.equal((await send('DELETE', forever, { token })).status, 400);
+    await send('DELETE', `${url}/${extra.data._id}`, { token });
+    assert.equal((await send('DELETE', forever, { token })).status, 200);
+    assert.equal((await send('DELETE', forever, { token })).status, 404);
+    assert.deepEqual(await getIds(), [a, b, c]);
   });
 
   test(`${path}: refuses strangers and incomplete content`, async () => {
@@ -272,7 +303,7 @@ test('pages get an address from their title', async () => {
   ]);
 });
 
-test('images are checked first, and replaced ones are removed', async () => {
+test('images are checked first, and replaced ones stay for the backups', async () => {
   const { data } = await send('GET', '/project');
   const [item] = data.data;
   const url = `/project/${item._id}`;
@@ -291,9 +322,7 @@ test('images are checked first, and replaced ones are removed', async () => {
 
   const changed = await send('PATCH', url, { token, file: PNG });
   assert.notEqual(changed.data.image, item.image);
-  assert.ok(
-    images.deleted.includes(`folder/${item.image.match(/(\d+)\.png/)[1]}`),
-  );
+  assert.deepEqual(images.deleted, []);
 });
 
 test('unsafe links and icons are refused', async () => {
@@ -402,7 +431,7 @@ const getLifetime = (token: string) => {
 
 test('a login lasts one hour, however often it is renewed', async () => {
   const session = await login('first-password');
-  const setCookie = session.response.headers.get('set-cookie') ?? '';
+  const setCookie = getCookie(session.response, 'refreshToken');
   const refreshToken = setCookie.split(';')[0].split('=')[1];
   assert.equal(getLifetime(session.data.accessToken), 60);
   assert.equal(session.data.secondsLeft, 3600);
@@ -410,12 +439,14 @@ test('a login lasts one hour, however often it is renewed', async () => {
   // The browser forgets the cookie when it is closed.
   assert.doesNotMatch(setCookie, /Max-Age|Expires/i);
 
-  const { id, version } = jwt.decode(refreshToken) as jwt.JwtPayload;
+  const { version } = jwt.decode(refreshToken) as jwt.JwtPayload;
+  const sign = (letter: string, expiresIn: number) =>
+    jwt.sign({ version }, letter.repeat(32) + config.adminPasswordHash, {
+      expiresIn,
+    });
   const renew = (secondsLeft: number) =>
     send('POST', '/auth/refresh-token', {
-      cookie: `refreshToken=${jwt.sign({ id, version }, 'b'.repeat(32), {
-        expiresIn: secondsLeft,
-      })}`,
+      cookie: `refreshToken=${sign('b', secondsLeft)}`,
     });
 
   const nearTheEnd = await renew(20);
@@ -433,13 +464,28 @@ test('a login lasts one hour, however often it is renewed', async () => {
     ).status,
     401,
   );
-  const expired = jwt.sign({ id, version }, 'a'.repeat(32), { expiresIn: -1 });
-  assert.equal((await send('GET', '/auth/me', { token: expired })).status, 401);
+  const check = async (token: string) =>
+    (await send('GET', '/auth/me', { token })).status;
+  assert.equal(await check(sign('a', 20)), 200);
+  assert.equal(await check(sign('a', -1)), 401);
+  // The mark of a known browser gives no access.
+  const device = getCookie(session.response, 'knownDevice')
+    .split(';')[0]
+    .split('=')[1];
+  assert.equal(await check(device), 401);
+  assert.equal(
+    (
+      await send('POST', '/auth/refresh-token', {
+        cookie: `refreshToken=${device}`,
+      })
+    ).status,
+    401,
+  );
 });
 
 test('a session renews and ends', async () => {
   const session = await login('first-password');
-  const setCookie = session.response.headers.get('set-cookie') ?? '';
+  const setCookie = getCookie(session.response, 'refreshToken');
   assert.match(setCookie, /HttpOnly; Secure; SameSite=Strict/);
   const [cookie] = setCookie.split(';');
 
@@ -461,16 +507,211 @@ test('a session renews and ends', async () => {
   );
 });
 
-test('the login follows the .env file', async () => {
-  config.adminPassword = 'second-password';
-  config.adminEmail = 'new@test.com';
-  await syncAdmin();
+test('a login from a new browser sends an alert', async () => {
+  emails.length = 0;
+  const { response } = await login('first-password', '6.6.6.6');
+  assert.equal(emails.length, 1);
+  assert.equal(emails[0].to, 'admin@test.com');
+  assert.match(emails[0].text, /Address: 6\.6\.6\.6/);
 
-  assert.equal((await login('first-password', '5.5.5.1')).status, 401);
+  const [device] = getCookie(response, 'knownDevice').split(';');
+  await login('first-password', '6.6.6.6', undefined, device);
+  assert.equal(emails.length, 1);
+});
+
+test('guessing from many addresses stops, but not for the admin', async () => {
+  const { response } = await login('first-password');
+  const [device] = getCookie(response, 'knownDevice').split(';');
+
+  const guesses = await Promise.all(
+    Array.from({ length: 35 }, () => login('wrong')),
+  );
+  assert.ok(guesses.some(({ status }) => status === 429));
+  const stranger = await login('first-password');
+  assert.equal(stranger.status, 429);
+  assert.match(stranger.json.message, /Try again in \d+ minutes\./);
+  const fakeDevice = await login(
+    'first-password',
+    undefined,
+    undefined,
+    'knownDevice=fake',
+  );
+  assert.equal(fakeDevice.status, 429);
   assert.equal(
-    (await login('second-password', '5.5.5.2', 'new@test.com')).status,
+    (await login('first-password', undefined, undefined, device)).status,
     200,
   );
+});
+
+test('contact messages are limited, saved and emailed', async () => {
+  const message = {
+    name: 'Visitor',
+    email: 'visitor@example.com',
+    message: 'Hello',
+  };
+  const write = (device: string, ip?: string, changes = {}) =>
+    send('POST', '/contact', { body: { ...message, device, ...changes }, ip });
+  const phone = crypto.randomUUID();
+  emails.length = 0;
+
+  assert.equal((await write(phone, undefined, { email: 'x' })).status, 400);
+  assert.equal((await write('not-an-id')).status, 400);
+  assert.equal((await write(phone, '7.7.7.1')).status, 200);
+  assert.equal((await write(phone, '7.7.7.2')).status, 200);
+  const third = await write(phone, '7.7.7.3');
+  assert.equal(third.status, 429);
+  assert.match(third.json.message, /Too many messages\. Try again in 60 min/);
+  assert.equal(emails.length, 2);
+  assert.equal(emails[0].to, profile.email);
+  assert.match(emails[0].text, /visitor@example\.com/);
+
+  // Clearing the browser helps only until the address is used up.
+  const others = await Promise.all(
+    Array.from({ length: 8 }, () => write(crypto.randomUUID(), '7.7.7.9')),
+  );
+  assert.equal(others.filter(({ status }) => status === 200).length, 5);
+
+  // A message is kept when the email fails.
+  mail.isBroken = true;
+  assert.equal((await write(crypto.randomUUID())).status, 200);
+  mail.isBroken = false;
+
+  assert.equal((await send('GET', '/contact')).status, 401);
+  const { data } = await send('GET', '/contact', { token: await getToken() });
+  assert.equal(data.length, 8);
+  assertHas(data[0], message);
+  assert.equal(data[0].device, undefined);
+  const url = `/contact/${data[0]._id}`;
+  assert.equal((await send('DELETE', url)).status, 401);
+  assert.equal(
+    (await send('DELETE', url, { token: await getToken() })).status,
+    200,
+  );
+
+  // Only the website may send, because it knows who the visitor is.
+  const direct = await fetch(`${baseUrl}/contact`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...message, device: crypto.randomUUID() }),
+  });
+  assert.equal(direct.status, 403);
+});
+
+test('backups bring everything back', async () => {
+  const token = await getToken();
+  const daily = (secret: string) =>
+    fetch(`${baseUrl}/backup/daily`, {
+      headers: { authorization: `Bearer ${secret}` },
+    });
+  assert.equal((await daily('wrong')).status, 401);
+  assert.equal((await send('GET', '/backup')).status, 401);
+  assert.equal((await send('POST', '/backup')).status, 401);
+  assert.equal(
+    (await send('POST', '/backup/restore', { body: { name: 'x' } })).status,
+    401,
+  );
+  assert.equal((await daily('c'.repeat(32))).status, 200);
+  assert.doesNotMatch(String([...backups.values()][0]), /visitor@example/);
+
+  const readAll = async () => {
+    const { data } = await send('GET', '/content');
+    const { response } = await send('GET', '/profile/resume');
+    return { data, resume: await response.text() };
+  };
+  const before = await readAll();
+  const [backup] = (await send('GET', '/backup', { token })).data;
+  assert.ok(backup.bytes > 1000);
+
+  const [first, second] = before.data.language;
+  await send('PATCH', `/language/${first._id}`, {
+    token,
+    body: { name: 'Changed' },
+  });
+  await send('DELETE', `/language/${second._id}`, { token });
+  await send('DELETE', `/language/${second._id}/forever`, { token });
+  await send('POST', '/language', { token, body: examples.language });
+  await send('PATCH', '/profile', { token, body: { name: 'Changed' } });
+  await send('PUT', '/profile/resume', {
+    token,
+    file: Buffer.from('%PDF-1.7 other'),
+  });
+  assert.notDeepEqual(await readAll(), before);
+
+  assert.equal(
+    (await send('POST', '/backup/restore', { token, body: { name: 'x' } }))
+      .status,
+    404,
+  );
+  const restored = await send('POST', '/backup/restore', {
+    token,
+    body: { name: backup.name },
+  });
+  assert.equal(restored.status, 200);
+  assert.deepEqual(await readAll(), before);
+  // The changed content was saved first, so this can be undone too.
+  assert.equal((await send('GET', '/backup', { token })).data.length, 2);
+
+  // Only the newest 30 are kept.
+  const [[id, data]] = [...backups];
+  const folder = id.slice(0, id.lastIndexOf('/') + 1);
+  for (let day = 10; day < 45; day++) {
+    backups.set(`${folder}2020-${day}.json`, data);
+  }
+  await send('POST', '/backup', { token });
+  assert.equal(backups.size, 30);
+  assert.ok(backups.has(id));
+});
+
+test('only images that are unused for long are deleted', async () => {
+  const daily = () =>
+    fetch(`${baseUrl}/backup/daily`, {
+      headers: { authorization: `Bearer ${'c'.repeat(32)}` },
+    });
+  const unused = mongoose.connection.collection('unusedimages');
+  await daily();
+  assert.deepEqual(images.deleted, []);
+  const waiting = await unused.countDocuments();
+  assert.ok(waiting > 0);
+
+  await unused.updateMany({}, { $set: { since: new Date('2026-01-01') } });
+  await daily();
+  assert.equal(images.deleted.length, waiting);
+  assert.equal(await unused.countDocuments(), 0);
+
+  const { data } = await send('GET', '/content');
+  const text = JSON.stringify(data);
+  images.deleted.forEach((id) => assert.ok(!text.includes(`${id}.png`), id));
+});
+
+test('one address can not flood the API', async () => {
+  const statuses = await Promise.all(
+    Array.from(
+      { length: 210 },
+      async () => (await send('GET', '/section', { ip: '8.8.8.8' })).status,
+    ),
+  );
+  assert.equal(statuses.filter((status) => status === 200).length, 200);
+  assert.equal((await send('GET', '/section', { ip: '8.8.4.4' })).status, 200);
+});
+
+test('a new password ends every session', async () => {
+  const token = await getToken();
+  config.adminPasswordHash = await bcrypt.hash('second-password', 10);
+  config.adminEmail = 'new@test.com';
+  await mongoose.connection.collection('ratelimits').deleteMany({});
+
+  assert.equal((await send('GET', '/auth/me', { token })).status, 401);
+  assert.equal((await login('first-password')).status, 401);
+  assert.equal((await login('second-password')).status, 401);
+  assert.equal(
+    (await login('second-password', undefined, 'new@test.com')).status,
+    200,
+  );
+});
+
+test("another app's accounts are never touched", async () => {
+  const users = mongoose.connection.collection('users');
+  assert.equal(await users.countDocuments(), 2);
 });
 
 test('problems get the right answer', async () => {

@@ -2,5 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "",
+  "crons": [{ "path": "/api/backup/daily", "schedule": "0 20 * * *" }],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
 }

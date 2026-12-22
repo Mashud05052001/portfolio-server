@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import httpStatus from 'http-status';
+import mongoose from 'mongoose';
 import config from '../config';
 import AppError from '../errors/AppError';
 
@@ -15,33 +16,43 @@ if (isConfigured) {
   });
 }
 
-/** Uploads an image and returns its web address. */
-export const uploadImage = (file: Buffer): Promise<string> => {
+export const requireCloudinary = () => {
   if (!isConfigured) {
     throw new AppError(
       httpStatus.SERVICE_UNAVAILABLE,
-      'Image upload is not set up. Add the Cloudinary keys to the .env file.',
+      'Cloudinary is not set up. Add its three keys to the .env file.',
     );
   }
+};
+
+/** Marks our uploads, so the cleanup never touches any other image. */
+export const getImageTag = () => `portfolio-${mongoose.connection.name}`;
+
+/** Uploads an image and returns its web address. */
+export const uploadImage = (file: Buffer): Promise<string> => {
+  requireCloudinary();
 
   return new Promise((resolve, reject) => {
     cloudinary.uploader
-      .upload_stream({ folder, resource_type: 'image' }, (error, result) => {
-        if (result) return resolve(result.secure_url);
-        console.error('Image upload failed:', error);
-        reject(
-          new AppError(
-            httpStatus.BAD_GATEWAY,
-            'The image could not be uploaded',
-          ),
-        );
-      })
+      .upload_stream(
+        { folder, resource_type: 'image', tags: [getImageTag()] },
+        (error, result) => {
+          if (result) return resolve(result.secure_url);
+          console.error('Image upload failed:', error);
+          reject(
+            new AppError(
+              httpStatus.BAD_GATEWAY,
+              'The image could not be uploaded',
+            ),
+          );
+        },
+      )
       .end(file);
   });
 };
 
 /** `https://res.cloudinary.com/<cloud>/image/upload/v123/folder/name.png` → `folder/name` */
-const getPublicId = (url: string) => {
+export const getPublicId = (url: string) => {
   const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/`;
   if (!url.startsWith(prefix)) return null;
 
@@ -50,8 +61,8 @@ const getPublicId = (url: string) => {
     .replace(/\.[^./]+$/, '');
 };
 
-/** Removes an image we no longer use. A failure is logged, because the save already worked. */
-export const deleteImage = async (url: string) => {
+/** Removes an image that was never shown. A failure is only logged. */
+const deleteImage = async (url: string) => {
   try {
     const publicId = isConfigured ? getPublicId(url) : null;
     if (publicId)
@@ -61,7 +72,10 @@ export const deleteImage = async (url: string) => {
   }
 };
 
-/** Uploads the new image, if any, and removes it again when saving fails. */
+/**
+ * Uploads the new image, if any, and removes it again when saving fails. A
+ * replaced image stays for the backups, until the daily cleanup deletes it.
+ */
 export const saveWithImage = async <T>(
   file: Express.Multer.File | undefined,
   save: (image: { image?: string }) => Promise<T>,

@@ -17,7 +17,12 @@ npm run dev              # http://localhost:5000
 
 Start the website as well and open http://localhost:3000/add-info.
 
-The login is `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the `.env` file. Only a hash of the password is stored in the database. To change the login, edit the file and restart the server. Every old session then ends.
+The login is `ADMIN_EMAIL` and a password whose hash is in `ADMIN_PASSWORD_HASH`. The password itself is saved nowhere. To change it:
+
+1. Run `npm run hash-password`, type the new password and copy the hash.
+2. Put it in the `.env` file and restart the server. On Vercel, change `ADMIN_PASSWORD_HASH` in the settings and redeploy.
+
+Every old session then ends.
 
 A login lasts one hour, or until the browser is closed. The access token lasts one minute and is renewed in the background, but never beyond that hour. After it, the email and password are needed again.
 
@@ -27,7 +32,9 @@ A login lasts one hour, or until the browser is closed. The access token lasts o
 2. Create the Vercel project from this folder and add the variables of `.env.example` in its settings. Use new values for the password and the secrets, not the ones from your computer.
    - `CLIENT_URLS`: the address of the live website
    - `PROXY_SECRET`: a random text, the same as `API_PROXY_SECRET` on the website
-   - the three Cloudinary keys, for uploading images
+   - `CONTACT_EMAIL_USER` and `CONTACT_EMAIL_APP_PASSWORD`: the Gmail account that sends the emails
+   - `CRON_SECRET`: another random text. Vercel uses it to start the daily backup
+   - the three Cloudinary keys, for images and backups
    - Leave out `PORT`.
 3. Fill the new database once, from your computer. In PowerShell:
    ```powershell
@@ -36,12 +43,29 @@ A login lasts one hour, or until the browser is closed. The access token lasts o
 4. Open `https://<your-api>/api/content`. It should show the content.
 5. In the website's Vercel project, set `NEXT_PUBLIC_BASE_API` to `https://<your-api>/api` and `API_PROXY_SECRET`, then deploy the website.
 
+## Limits and protection
+
+| What | Limit |
+| --- | --- |
+| Contact messages | 2 per hour from one device, 5 per hour from one address, 40 per day in total |
+| Login | 5 tries in 15 minutes from one address, 30 per hour in total. Browsers that logged in before are left out of the total, so nobody can lock the admin out |
+| All requests | 200 per minute from one address |
+
+A login from a new browser sends an email to `ADMIN_EMAIL`.
+
+## Backups
+
+Once a day (about 2 am in Bangladesh) all content and the resume are saved as a private file in Cloudinary. The newest 30 are kept. The dashboard lists them under **Backups**, where they can also be made and restored by hand. Contact messages are not in them.
+
+The same daily run deletes uploaded images that no content has used for more than a month.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the server and restarts it after each change |
 | `npm run seed` | Adds the starting content, and skips anything that already has content |
+| `npm run hash-password` | Makes the hash of a new admin password |
 | `npm test` | Runs the tests in their own database, `portfolio_api_test` |
 | `npm run typecheck` and `npm run lint` | Check the code |
 | `npm run build` and `npm start` | For a normal server instead of Vercel |
@@ -55,7 +79,9 @@ Everything starts with `/api`. Reading is public, changing needs a login.
 | `GET /content` | Everything the website shows, in one request |
 | `/profile`, `/profile/photo`, `/profile/resume` | Name, texts, contact details, photo and resume |
 | `/section` | Order, titles and visibility of the homepage sections |
-| `/project`, `/blog`, `/research`, `/skill-group`, `/education`, `/experience`, `/award`, `/leadership`, `/language` | The lists. Each can add, edit, reorder, delete and restore |
+| `/project`, `/blog`, `/research`, `/skill-group`, `/education`, `/experience`, `/award`, `/leadership`, `/language` | The lists. Each can add, edit, reorder, delete, restore and delete forever |
+| `/contact` | Takes contact messages from the website, and lists them for the admin |
+| `/backup`, `/backup/restore` | The backups |
 | `/image` | Uploads an image, such as a skill icon |
 | `/auth/login`, `/auth/refresh-token`, `/auth/logout`, `/auth/me` | The login. Five wrong tries block an address for 15 minutes |
 
