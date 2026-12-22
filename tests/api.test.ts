@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import app from '../src/app';
 import config from '../src/app/config';
@@ -71,7 +72,7 @@ before(async () => {
   await prepare();
   server = app.listen(0);
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  token = (await login('first-password')).data;
+  token = (await login('first-password')).data.accessToken;
 });
 
 after(async () => {
@@ -393,6 +394,49 @@ test('login gives nothing away and stops guessing', async () => {
   assert.equal((await login('first-password', '4.4.4.4')).status, 200);
 });
 
+/** How many seconds a token is valid in total. */
+const getLifetime = (token: string) => {
+  const { iat = 0, exp = 0 } = jwt.decode(token) as jwt.JwtPayload;
+  return exp - iat;
+};
+
+test('a login lasts one hour, however often it is renewed', async () => {
+  const session = await login('first-password');
+  const setCookie = session.response.headers.get('set-cookie') ?? '';
+  const refreshToken = setCookie.split(';')[0].split('=')[1];
+  assert.equal(getLifetime(session.data.accessToken), 60);
+  assert.equal(session.data.secondsLeft, 3600);
+  assert.equal(getLifetime(refreshToken), 3600);
+  // The browser forgets the cookie when it is closed.
+  assert.doesNotMatch(setCookie, /Max-Age|Expires/i);
+
+  const { id, version } = jwt.decode(refreshToken) as jwt.JwtPayload;
+  const renew = (secondsLeft: number) =>
+    send('POST', '/auth/refresh-token', {
+      cookie: `refreshToken=${jwt.sign({ id, version }, 'b'.repeat(32), {
+        expiresIn: secondsLeft,
+      })}`,
+    });
+
+  const nearTheEnd = await renew(20);
+  assert.equal(nearTheEnd.response.headers.get('set-cookie'), null);
+  assert.ok(nearTheEnd.data.secondsLeft <= 20);
+  assert.ok(getLifetime(nearTheEnd.data.accessToken) <= 20);
+  assert.equal((await renew(-1)).status, 401);
+
+  // An access token can't be used to renew, and an old one stops working.
+  assert.equal(
+    (
+      await send('POST', '/auth/refresh-token', {
+        cookie: `refreshToken=${session.data.accessToken}`,
+      })
+    ).status,
+    401,
+  );
+  const expired = jwt.sign({ id, version }, 'a'.repeat(32), { expiresIn: -1 });
+  assert.equal((await send('GET', '/auth/me', { token: expired })).status, 401);
+});
+
 test('a session renews and ends', async () => {
   const session = await login('first-password');
   const setCookie = session.response.headers.get('set-cookie') ?? '';
@@ -401,13 +445,14 @@ test('a session renews and ends', async () => {
 
   const renewed = await send('POST', '/auth/refresh-token', { cookie });
   assert.equal(
-    (await send('GET', '/auth/me', { token: renewed.data })).data.email,
+    (await send('GET', '/auth/me', { token: renewed.data.accessToken })).data
+      .email,
     'admin@test.com',
   );
 
-  await send('POST', '/auth/logout', { token: renewed.data });
+  await send('POST', '/auth/logout', { token: renewed.data.accessToken });
   assert.equal(
-    (await send('GET', '/auth/me', { token: renewed.data })).status,
+    (await send('GET', '/auth/me', { token: renewed.data.accessToken })).status,
     401,
   );
   assert.equal(

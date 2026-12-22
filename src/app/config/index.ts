@@ -32,8 +32,6 @@ const envSchema = z
 
     JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
     JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
-    JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
-    JWT_REFRESH_EXPIRES_IN: z.string().default('30d'),
 
     // Websites allowed to use the API from a browser, separated by commas.
     CLIENT_URLS: z.string().default('http://localhost:3000'),
@@ -71,8 +69,6 @@ export default {
   bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
   jwtAccessSecret: env.JWT_ACCESS_SECRET,
   jwtRefreshSecret: env.JWT_REFRESH_SECRET,
-  jwtAccessExpiresIn: env.JWT_ACCESS_EXPIRES_IN,
-  jwtRefreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN,
   clientUrls: env.CLIENT_URLS.split(',').map((url) =>
     url.trim().replace(/\/$/, ''),
   ),

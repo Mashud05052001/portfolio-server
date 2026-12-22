@@ -9,8 +9,6 @@ Object.assign(process.env, {
   BCRYPT_SALT_ROUNDS: '10',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   JWT_REFRESH_SECRET: 'b'.repeat(32),
-  JWT_ACCESS_EXPIRES_IN: '15m',
-  JWT_REFRESH_EXPIRES_IN: '30d',
   CLIENT_URLS: 'http://localhost:3000',
   PROXY_SECRET: 'p'.repeat(32),
   CLOUDINARY_CLOUD_NAME: 'test',

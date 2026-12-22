@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { CookieOptions, Request, Response, Router } from 'express';
+import { CookieOptions, Request, Router } from 'express';
 import httpStatus from 'http-status';
 import { z } from 'zod';
 import config from '../../config';
@@ -10,6 +10,7 @@ import sendResponse from '../../utils/sendResponse';
 import {
   createAccessToken,
   createRefreshToken,
+  SESSION_SECONDS,
   TTokenPayload,
   verifyRefreshToken,
 } from '../../utils/token';
@@ -17,6 +18,7 @@ import { clearLoginAttempts, countLoginAttempt } from './loginAttempt.model';
 import { User } from './user.model';
 
 const REFRESH_COOKIE = 'refreshToken';
+// Without an end date, the browser also forgets it when it is closed.
 const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: config.isProduction,
@@ -32,23 +34,11 @@ const loginSchema = z.object({
   password: z.string('Password is required'),
 });
 
-const startSession = (res: Response, payload: TTokenPayload) => {
-  res.cookie(REFRESH_COOKIE, createRefreshToken(payload), {
-    ...cookieOptions,
-    // The token itself also expires, so this only has to be long enough.
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  });
-  return createAccessToken(payload);
-};
-
-/** The session behind the refresh cookie, or null when it is missing or over. */
-const readSession = async (req: Request) => {
-  const token = req.cookies[REFRESH_COOKIE];
-  if (typeof token !== 'string') return null;
-
-  const { id, version } = verifyRefreshToken(token);
-  return User.findOne({ _id: id, sessionVersion: version });
-};
+/** What the dashboard gets after a login and after each renewal. */
+const toSession = (payload: TTokenPayload, secondsLeft: number) => ({
+  accessToken: createAccessToken(payload, secondsLeft),
+  secondsLeft,
+});
 
 /**
  * The visitor's own address. Dashboard requests come through the website, which
@@ -79,11 +69,13 @@ router.post(
     }
 
     await clearLoginAttempts(ip);
-    const accessToken = startSession(res, {
-      id: user.id,
-      version: user.sessionVersion,
-    });
-    sendResponse(res, 'User logged in successfully', accessToken);
+    const payload = { id: user.id, version: user.sessionVersion };
+    res.cookie(REFRESH_COOKIE, createRefreshToken(payload), cookieOptions);
+    sendResponse(
+      res,
+      'User logged in successfully',
+      toSession(payload, SESSION_SECONDS),
+    );
   }),
 );
 
@@ -96,20 +88,30 @@ router.get(
   }),
 );
 
-// Gives a new access token, so the admin stays logged in.
+// Gives a new access token until the session is over. The refresh cookie stays
+// the same, so nobody can stay logged in longer than one hour.
 router.post(
   '/refresh-token',
   catchAsync(async (req, res) => {
-    const user = await readSession(req);
-    if (!user) {
+    const token = req.cookies[REFRESH_COOKIE];
+    if (typeof token !== 'string') {
       throw new AppError(httpStatus.UNAUTHORIZED, 'Please log in first');
     }
 
-    const accessToken = startSession(res, {
-      id: user.id,
-      version: user.sessionVersion,
-    });
-    sendResponse(res, 'Session renewed successfully', accessToken);
+    const { id, version, exp } = verifyRefreshToken(token);
+    const secondsLeft = exp - Math.floor(Date.now() / 1000);
+    if (
+      secondsLeft < 1 ||
+      !(await User.exists({ _id: id, sessionVersion: version }))
+    ) {
+      throw new AppError(httpStatus.UNAUTHORIZED, 'Please log in first');
+    }
+
+    sendResponse(
+      res,
+      'Session renewed successfully',
+      toSession({ id, version }, secondsLeft),
+    );
   }),
 );
 

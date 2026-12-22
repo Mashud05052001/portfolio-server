@@ -1,6 +1,6 @@
 # Portfolio API
 
-The backend of my portfolio website. It stores all the content and lets only me change it, through the dashboard at `/admin` on the website.
+The backend of my portfolio website. It stores all the content and lets only me change it, through the dashboard at `/add-info` on the website.
 
 **Built with** Node.js, Express.js, TypeScript, MongoDB (Mongoose), Zod and Cloudinary.
 
@@ -15,9 +15,11 @@ npm run seed             # adds the starting content to an empty database
 npm run dev              # http://localhost:5000
 ```
 
-Start the website as well and open http://localhost:3000/admin.
+Start the website as well and open http://localhost:3000/add-info.
 
 The login is `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the `.env` file. Only a hash of the password is stored in the database. To change the login, edit the file and restart the server. Every old session then ends.
+
+A login lasts one hour, or until the browser is closed. The access token lasts one minute and is renewed in the background, but never beyond that hour. After it, the email and password are needed again.
 
 ## Put it online with Vercel
 
