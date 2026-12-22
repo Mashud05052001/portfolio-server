@@ -1,18 +1,8 @@
 import { Response } from 'express';
+import httpStatus from 'http-status';
 
-type TResponseData<T> = {
-  statusCode: number;
-  success: boolean;
-  message: string;
-  data: T;
-};
-
-const sendResponse = <T>(res: Response, data: TResponseData<T>) => {
-  res.status(data?.statusCode).json({
-    success: data.success,
-    message: data?.message || 'Successfully Work Done',
-    data: data.data,
-  });
+const sendResponse = (res: Response, message: string, data: unknown = null) => {
+  res.status(httpStatus.OK).json({ success: true, message, data });
 };
 
 export default sendResponse;

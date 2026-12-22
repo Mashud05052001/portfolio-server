@@ -1,39 +1,29 @@
-import cors from 'cors';
-import httpStatus from 'http-status';
-// import { AllRoutes } from './app/routes';
 import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import config from './app/config';
+import globalErrorHandler from './app/errors/globalErrorHandler';
 import notFound from './app/middleware/notFound';
-import express, { Application, Request, Response } from 'express';
-import globalErrorHandler from './app/middleware/globalErrorHandler';
 import { AllRoutes } from './app/routes';
+import sendResponse from './app/utils/sendResponse';
 
-const app: Application = express();
+const app = express();
 
-// parser
-app.use(
-  cors({
-    origin: [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      'https://mashuds-portfolio-dashboard.vercel.app',
-      'https://mashud.vercel.app',
-    ],
-    credentials: true,
-  }),
-);
-app.use(express.json());
+app.disable('x-powered-by');
+// In production one proxy (the host) sits in front and reports the visitor's
+// address. Locally nothing does, so the header must not be trusted.
+app.set('trust proxy', config.isProduction ? 1 : false);
+
+app.use(cors({ origin: config.clientUrls, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
-app.use(express.urlencoded({ extended: true }));
 
-app.get('/', (req: Request, res: Response) => {
-  res.status(httpStatus.OK).json({
-    success: true,
-    message: `🔥 Welcome to the Mashud's Portfolio API`,
-  });
+app.get('/', (_req, res) => {
+  sendResponse(res, "Welcome to Mashud's Portfolio API");
 });
 
 app.use('/api', AllRoutes);
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;

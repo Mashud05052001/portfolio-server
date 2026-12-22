@@ -1,22 +1,17 @@
 import { Router } from 'express';
-import { AuthRoutes } from '../modules/user/user.route_controller_service';
-import { BlogRoutes } from '../modules/blogs/blogs.route';
-import { ProjectRoutes } from '../modules/projects/project.route';
-import { SkillRoutes } from '../modules/skill/skill.route';
-import { ExperienceRoutes } from '../modules/experience/experience.route';
-import { EducationRoutes } from '../modules/education/education.route';
+import { AuthRoutes } from '../modules/auth/auth.route';
+import { ContentRoutes } from '../modules/content/content.route';
+import { ImageRoutes } from '../modules/image/image.route';
+import { ProfileRoutes } from '../modules/profile/profile.route';
+import { SectionRoutes } from '../modules/section/section.route';
 
 const router = Router();
 
-const moduleRoutes = [
-  { path: '/auth', element: AuthRoutes },
-  { path: '/blog', element: BlogRoutes },
-  { path: '/project', element: ProjectRoutes },
-  { path: '/skill', element: SkillRoutes },
-  { path: '/experience', element: ExperienceRoutes },
-  { path: '/education', element: EducationRoutes },
-];
+router.use('/auth', AuthRoutes);
+router.use('/profile', ProfileRoutes);
+router.use('/section', SectionRoutes);
+router.use('/image', ImageRoutes);
 
-moduleRoutes.forEach((route) => router.use(route.path, route.element));
+router.use(ContentRoutes);
 
 export const AllRoutes = router;

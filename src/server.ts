@@ -1,61 +1,26 @@
 import mongoose from 'mongoose';
-import { Server } from 'http';
 import app from './app';
-import { seed } from './app/utils/seeding';
 import config from './app/config';
-const PORT = config.port || 5000;
-let server: Server;
+import { prepare } from './app/utils/prepare';
 
-process.on('uncaughtException', (error) => {
-  console.error('Uncaught Exception:', error);
+const start = async () => {
+  await prepare();
+
+  const server = app.listen(config.port, () => {
+    console.log(`The server is running on http://localhost:${config.port}`);
+  });
+
+  const stop = () => {
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+};
+
+start().catch((error) => {
+  console.error('The server could not start:', error);
   process.exit(1);
-});
-
-process.on('unhandledRejection', (error) => {
-  console.error('Unhandled Rejection:', error);
-  if (server) {
-    server.close(() => {
-      console.error('Server closed due to unhandled rejection');
-      process.exit(1);
-    });
-  } else {
-    process.exit(1);
-  }
-});
-async function connectServer() {
-  try {
-    await mongoose.connect(config?.database_url as string);
-    await seed();
-    server = app.listen(PORT, () => {
-      console.log(`🚀 The server is running on ${PORT} port.`);
-    });
-  } catch {
-    console.log('❌ Error found in mongoose connection time');
-  }
-}
-
-connectServer();
-
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received');
-  if (server) {
-    server.close(() => {
-      console.log('Server closed due to SIGTERM');
-      process.exit(0);
-    });
-  } else {
-    process.exit(0);
-  }
-});
-
-process.on('SIGINT', () => {
-  console.log('SIGINT received');
-  if (server) {
-    server.close(() => {
-      console.log('Server closed due to SIGINT');
-      process.exit(0);
-    });
-  } else {
-    process.exit(0);
-  }
 });

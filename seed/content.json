@@ -1,0 +1,476 @@
+{
+  "profile": {
+    "name": "Mashudur Rahman Mahi",
+    "headline": "Full Stack Developer & AI Researcher",
+    "buildsLead": "I build",
+    "builds": [
+      "full stack web apps",
+      "REST APIs",
+      "deepfake detectors",
+      "responsive interfaces"
+    ],
+    "intro": "I design and build complete web applications with React, Next.js and Node.js, and research multimodal deep learning for detecting audio-visual deepfakes.",
+    "workButton": "See my work",
+    "resumeButton": "Download resume",
+    "stats": [
+      {
+        "value": "3.85",
+        "label": "CGPA out of 4.00, B.Sc. in CSE with distinction"
+      },
+      {
+        "value": "99.62%",
+        "label": "accuracy of my thesis model, TRICON-AV"
+      },
+      {
+        "value": "48th",
+        "label": "of 140+ teams at the SUST programming contest 2026"
+      }
+    ],
+    "about": [
+      "I completed my B.Sc. in Computer Science & Engineering at Sylhet Engineering College, graduating with distinction and a CGPA of 3.85 out of 4.00. I specialise in full stack development and take products from database and API design through to a responsive, deployed interface.",
+      "I also do research in multimodal deep learning. My thesis, TRICON-AV, detects audio-visual deepfakes and has been accepted at ICCIT 2026."
+    ],
+    "highlights": [
+      {
+        "icon": "frontend",
+        "title": "Frontend Development",
+        "description": "Responsive interfaces with React, Next.js, TypeScript and Tailwind CSS"
+      },
+      {
+        "icon": "backend",
+        "title": "Backend Development",
+        "description": "REST APIs with Node.js and Express.js on PostgreSQL and MongoDB"
+      },
+      {
+        "icon": "research",
+        "title": "AI Research",
+        "description": "Computer vision and audio deep learning models with PyTorch"
+      }
+    ],
+    "email": "masudmahi0505@gmail.com",
+    "phone": "+8801643309139",
+    "location": "Sylhet, Bangladesh",
+    "github": "https://github.com/Mashud05052001",
+    "linkedin": "https://www.linkedin.com/in/mrmahi/",
+    "photo": "/images/profile.jpg"
+  },
+  "sections": {
+    "research": {
+      "lead": "My thesis asks a simple question about a video: do the picture and the sound really belong together?"
+    },
+    "projects": {
+      "lead": "Complete products, from the database to the interface. Open one to see how it works."
+    },
+    "contact-me": {
+      "title": "Let’s build something real.",
+      "lead": "I’m open to software engineering roles and research opportunities worldwide. Send me a message and I’ll get back to you."
+    }
+  },
+  "project": [
+    {
+      "title": "TuitionBD",
+      "overview": "A two-sided tuition marketplace connecting families and tutors across Bangladesh through tuition posts, competitive bidding and tutor profiles.",
+      "description": "<h2>Features</h2>\n<ul>\n  <li><strong>Tuition posts</strong>: Guardians post the subject, schedule, location and budget they need.</li>\n  <li><strong>Competitive bidding</strong>: Tutors browse open tuitions and send a bid with their rate and a message.</li>\n  <li><strong>Tutor profiles</strong>: Guardians compare verified tutors, then shortlist, accept or decline bids.</li>\n  <li><strong>Direct messaging</strong>: Both sides talk and get notifications inside the app.</li>\n  <li><strong>Google sign-in</strong>: One login for both guardians and tutors.</li>\n</ul>\n<h2>How it is built</h2>\n<p>A React and TypeScript frontend backed by a FastAPI service and a PostgreSQL database.</p>",
+      "tech": [
+        "React",
+        "TypeScript",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "image": "/images/tuitionbd.webp",
+      "live": "https://tuitionbd-web.vercel.app/",
+      "githubClient": "https://github.com/Mashud05052001/Tution-Media-BD"
+    },
+    {
+      "title": "Plant Pals",
+      "overview": "A full stack gardening community platform with user profiles, post sharing, voting, commenting and follow functionality.",
+      "description": "<p><strong>Plant Pals</strong> is a social platform where gardening enthusiasts share their experiences, tips and expertise.</p>\n<h2>Features</h2>\n<ul>\n  <li><strong>Community</strong>: User profiles, post sharing, voting, commenting and following.</li>\n  <li><strong>Premium posts</strong>: Post promotion and subscription-based content, paid through the Aamarpay payment gateway.</li>\n</ul>",
+      "tech": [
+        "Next.js",
+        "React",
+        "TypeScript",
+        "Node.js",
+        "Express.js",
+        "MongoDB"
+      ],
+      "image": "https://res.cloudinary.com/dcub9lrfu/image/upload/v1735289297/mashud%27s_portfolio/hqemws6c7j-1735289297107-file-Screenshot%202024-12-27%20144742.png",
+      "live": "https://plant-pals-client.vercel.app/",
+      "githubClient": "https://github.com/Mashud05052001/plant-pals-client",
+      "githubServer": "https://github.com/Mashud05052001/plant-pals-server"
+    },
+    {
+      "title": "QMeet",
+      "overview": "A sleek, modern platform for seamless room bookings. Effortlessly select rooms, reserve time slots, and secure your bookings with an intuitive, user-friendly interface.",
+      "description": "<h2>Features</h2><ul><li><strong>Intuitive Navigation</strong>: Effortlessly explore and book rooms with ease.</li><li><strong>Room Selection</strong>: Browse available meeting rooms with detailed information on each room's capacity, price, and amenities.</li><li><strong>Date &amp; Time Scheduling</strong>: Select and book specific time slots for your meetings.</li><li><strong>Booking Summary</strong>: Review booking details before finalizing.</li><li><strong>Secure Booking Confirmation</strong>: Confirm your bookings securely.</li><li><strong>User-Friendly Interface</strong>: Easy-to-use design for both desktop and mobile devices.</li><li><strong>Testimonials &amp; Team Section</strong>: View customer testimonials and meet the team behind QMeet.</li><li><strong>Payment Options</strong>: Aamarpay payment option available for secure payment.</li></ul>",
+      "image": "https://res.cloudinary.com/dcub9lrfu/image/upload/v1735289490/mashud%27s_portfolio/dqlji0z2b99-1735289490563-file-Screenshot%202024-12-27%20145113.png",
+      "tech": [
+        "React",
+        "Redux",
+        "TypeScript",
+        "Mongoose"
+      ],
+      "live": "https://meeting-room-booking-system-frontend.vercel.app/",
+      "githubClient": "https://github.com/Mashud05052001/meeting-room-booking-client",
+      "githubServer": "https://github.com/Mashud05052001/Meeting-Room-Booking-System"
+    },
+    {
+      "title": "KeyMach",
+      "overview": "A modern e-commerce website for mechanical keyboard enthusiasts. It provides a user-friendly interface for browsing products, managing carts, and completing secure purchases.",
+      "description": "<h2>Features</h2><ul><li>Intuitive Navigation: Explore a wide variety of mechanical keyboards with ease.</li><li>Browse Products: Navigate to the products page to explore available mechanical keyboards.</li><li>Search &amp; Filtering: Find specific products by price or other criteria.</li><li>Product Details: View detailed information about each keyboard.</li><li>Cart Management: Add, remove, and manage items in your shopping cart.</li><li>Secure Checkout: Complete your purchase securely using Stripe &amp; also COD payment method available.</li><li>Responsive Design: Enjoy a seamless experience across all devices.</li></ul>",
+      "image": "https://res.cloudinary.com/dcub9lrfu/image/upload/v1735289600/mashud%27s_portfolio/fkj60g6mzl-1735289600680-file-Screenshot%202024-12-27%20145235.png",
+      "tech": [
+        "React",
+        "Redux",
+        "TypeScript",
+        "Mongoose"
+      ],
+      "live": "https://key-mach.vercel.app/",
+      "githubClient": "https://github.com/Mashud05052001/keyMachClient",
+      "githubServer": "https://github.com/Mashud05052001/keyMachServer"
+    }
+  ],
+  "blog": [
+    {
+      "title": "Do the face and the voice belong together?",
+      "category": "Research",
+      "overview": "How TRICON-AV, my thesis model, looks for audio-visual deepfakes by comparing what a video shows with what it says.",
+      "image": "/images/blog-deepfake.png",
+      "description": "<p>A deepfake video can change the face, the voice, or both. If only the voice is fake, every frame of the picture is real. If only the face is fake, the sound is real. A detector that looks at one of them can miss the other half of the story.</p>\n<p>My B.Sc. thesis, TRICON-AV, starts from a different question: do the picture and the sound belong together?</p>\n<h2>Start with models that already see and hear</h2>\n<p>Training a video model and an audio model from zero takes a lot of data and computing power. TRICON-AV uses two models that have already learned from large datasets:</p>\n<ul>\n  <li><strong>CLIP ViT-L/14</strong> turns the video frames into visual features.</li>\n  <li><strong>Whisper-Small</strong> turns the speech into audio features.</li>\n</ul>\n<p>Both stay frozen, which means their original weights never change. Small trainable layers called low-rank adapters are added to them, and these learn what matters for deepfakes. Only a small part of the network has to be trained, and the general knowledge in the two models is kept.</p>\n<h2>Compare them at more than one moment</h2>\n<p>When someone speaks, the lips and the sound move together. But a real recording can also have a small delay between them, so checking only the exact same moment is not enough.</p>\n<p>TRICON-AV compares the two signals across a range of time lags. The useful information is how the match changes as one signal slides past the other.</p>\n<h2>Say which part was changed</h2>\n<p>“This video is fake” is only half an answer. The model also predicts which signal was altered, the picture or the sound. This is called modality attribution. I checked it with ablation: removing parts of the model and measuring what is lost.</p>\n<h2>What the numbers mean</h2>\n<p>On 3,174 unseen clips from FakeAVCeleb v1.2, the model reached 99.62% accuracy, 99.95% ROC-AUC and 99.50% modality attribution.</p>\n<p>These results are for one dataset. New ways of making deepfakes keep appearing, and a high score on known ones does not promise the same score on the next. Testing on other datasets and on compressed social media videos is the natural next step.</p>\n<p>The paper has been accepted at ICCIT 2026 and will appear in IEEE Xplore.</p>"
+    },
+    {
+      "title": "Making an app feel fast when its server is asleep",
+      "category": "Web Development",
+      "overview": "Four small decisions in the TuitionBD frontend that hide a slow first request, without adding a data-fetching library.",
+      "image": "/images/blog-slow-server.png",
+      "description": "<p>TuitionBD is a marketplace where guardians post tuitions and tutors bid on them. Its API and database go to sleep when nobody is using them. The first request after that has to wake them up, and that can take seconds.</p>\n<p>The frontend can’t make the server wake faster, but it can decide who waits and what they see. These are the four decisions that helped.</p>\n<h2>1. Wake the server before anyone needs it</h2>\n<p>When a signed-out visitor opens the app, it sends one small request to a health check and ignores the answer. That request also touches the database. While the visitor reads the page or signs in, the server is already waking up.</p>\n<h2>2. Show the last known page first</h2>\n<p>A screen you have opened before appears at once with the data it had last time. A new request runs behind it and replaces the data when it arrives.</p>\n<p>Saved data needs rules, especially on a shared phone. Each entry belongs to one account, signing out deletes everything, and entries expire after a week.</p>\n<h2>3. Ignore answers that arrive late</h2>\n<p>If you change a filter three times quickly, three requests are sent, and the first one may finish last. Without protection, old results replace new ones. Each request gets a number, and only the latest is allowed to update the screen:</p>\n<pre tabindex=\"0\"><code>const id = ++latest.current;\nconst controller = new AbortController();\n\nfetcher(controller.signal).then((value) =&gt; {\n  if (latest.current === id) setData(value);\n});\n\nreturn () =&gt; controller.abort();</code></pre>\n<p>Aborting the old request saves data. Checking the number makes the result correct.</p>\n<h2>4. Stop asking when nobody is looking</h2>\n<p>Messages and notifications refresh on a timer. When the tab is hidden the timer stops, and when the user comes back it refreshes immediately. That saves battery and avoids useless requests.</p>\n<h2>Did it need a library?</h2>\n<p>Libraries such as TanStack Query solve these problems well, and I would choose one for a bigger app. TuitionBD has a small number of screens, so one short hook was enough.</p>\n<p>The code is on <a href=\"https://github.com/Mashud05052001/Tution-Media-BD\" target=\"_blank\" rel=\"noreferrer\">GitHub</a>.</p>"
+    },
+    {
+      "title": "Unlocking the Power of TypeScript",
+      "category": "Web Development",
+      "overview": "What TypeScript adds to JavaScript, the features worth learning first, and where it helps most.",
+      "image": "https://res.cloudinary.com/dcub9lrfu/image/upload/v1735289883/mashud%27s_portfolio/omd2s29ajqm-1735289883911-file-1696269587807.png",
+      "description": "<h2>What is TypeScript?</h2>\n<p>TypeScript, created by Microsoft, adds static types, interfaces and other type features to JavaScript. It compiles to plain JavaScript, so it runs anywhere JavaScript does, including browsers and Node.js.</p>\n<h2>Key features</h2>\n<ul>\n  <li><strong>Static typing</strong>: You define the type of a variable, and assigning a number where a string is expected gives an error before the code runs.</li>\n  <li><strong>Type inference</strong>: TypeScript works out the type from the value, so you don’t have to write it everywhere.</li>\n  <li><strong>Interfaces and types</strong>: You describe the shape of an object once and reuse it across the project.</li>\n  <li><strong>Enums</strong>: A set of named constants replaces unexplained numbers and strings.</li>\n  <li><strong>Advanced types</strong>: Union types, intersection types, generics and type guards describe more complex data safely.</li>\n</ul>\n<h2>Why use it?</h2>\n<ul>\n  <li><strong>Better editor support</strong>: Autocompletion is more accurate, and errors appear while you type.</li>\n  <li><strong>Better code quality</strong>: Many mistakes are caught at compile time, and the types explain the code.</li>\n  <li><strong>Easier to grow</strong>: Several developers can change a large codebase with more confidence.</li>\n  <li><strong>Strong ecosystem</strong>: It works well with React, Angular and Vue.js.</li>\n</ul>\n<h2>Where it helps most</h2>\n<ul>\n  <li><strong>Web applications</strong>: Angular is built with it, and Next.js supports it from the start.</li>\n  <li><strong>Backend development</strong>: It is popular with Node.js frameworks such as NestJS.</li>\n  <li><strong>Large projects</strong>: Types make long-term maintenance less risky.</li>\n</ul>\n<h2>Conclusion</h2>\n<p>TypeScript gives a good balance of flexibility and safety. Whether you are a beginner or an experienced developer, it can improve both how you write code and how well your projects last.</p>"
+    }
+  ],
+  "research": [
+    {
+      "label": "B.Sc. Thesis",
+      "title": "TRICON-AV: Tri-Level Consistency Modeling for Audio-Visual Deepfake Detection",
+      "venue": "29th International Conference on Computer and Information Technology (ICCIT 2026)",
+      "status": "Accepted, to appear in IEEE Xplore",
+      "period": "Apr 2026 - Nov 2026",
+      "points": [
+        "Built a staged audio-visual deepfake detector using low-rank adapters on frozen CLIP ViT-L/14 and Whisper-Small encoders with lag-relative synchrony encoding.",
+        "Evaluated on 3,174 unseen FakeAVCeleb v1.2 clips, with modality attribution verified through ablation."
+      ],
+      "metrics": [
+        {
+          "value": "99.62%",
+          "label": "Accuracy"
+        },
+        {
+          "value": "99.95%",
+          "label": "ROC-AUC"
+        },
+        {
+          "value": "99.50%",
+          "label": "Modality attribution"
+        }
+      ],
+      "pipeline": {
+        "streams": [
+          {
+            "signal": "visual",
+            "input": "Video",
+            "encoder": "CLIP ViT-L/14"
+          },
+          {
+            "signal": "audio",
+            "input": "Audio",
+            "encoder": "Whisper-Small"
+          }
+        ],
+        "encoderNote": "Frozen, with low-rank adapters",
+        "fusion": "Synchrony encoding",
+        "fusionNote": "Compares both signals across time lags",
+        "output": "Real or fake",
+        "outputNote": "and which signal was altered"
+      },
+      "tech": [
+        "PyTorch",
+        "CLIP ViT-L/14",
+        "Whisper-Small",
+        "Low-rank adapters"
+      ]
+    }
+  ],
+  "skill-group": [
+    {
+      "title": "Programming Languages",
+      "skills": [
+        {
+          "name": "C",
+          "image": "/icons/c.svg"
+        },
+        {
+          "name": "C++",
+          "image": "/icons/cplusplus.svg"
+        },
+        {
+          "name": "Python",
+          "image": "/icons/python.svg"
+        },
+        {
+          "name": "Java",
+          "image": "/icons/java.svg"
+        },
+        {
+          "name": "JavaScript",
+          "image": "/icons/javascript.svg"
+        },
+        {
+          "name": "TypeScript",
+          "image": "/icons/typescript.svg"
+        }
+      ]
+    },
+    {
+      "title": "AI & Machine Learning",
+      "skills": [
+        {
+          "name": "PyTorch",
+          "image": "/icons/pytorch.svg"
+        },
+        {
+          "name": "CLIP ViT"
+        },
+        {
+          "name": "Whisper"
+        },
+        {
+          "name": "Deep Learning"
+        },
+        {
+          "name": "Computer Vision"
+        },
+        {
+          "name": "Audio Signal Processing"
+        }
+      ]
+    },
+    {
+      "title": "Frontend",
+      "skills": [
+        {
+          "name": "React",
+          "image": "/icons/react.svg"
+        },
+        {
+          "name": "Next.js",
+          "image": "/icons/nextjs.svg"
+        },
+        {
+          "name": "Redux",
+          "image": "/icons/redux.svg"
+        },
+        {
+          "name": "Tailwind CSS",
+          "image": "/icons/tailwindcss.svg"
+        },
+        {
+          "name": "Bootstrap",
+          "image": "/icons/bootstrap.svg"
+        },
+        {
+          "name": "Ant Design",
+          "image": "/icons/antdesign.svg"
+        },
+        {
+          "name": "HTML",
+          "image": "/icons/html5.svg"
+        },
+        {
+          "name": "CSS",
+          "image": "/icons/css3.svg"
+        },
+        {
+          "name": "Figma",
+          "image": "/icons/figma.svg"
+        }
+      ]
+    },
+    {
+      "title": "Backend & APIs",
+      "skills": [
+        {
+          "name": "Node.js",
+          "image": "/icons/nodejs.svg"
+        },
+        {
+          "name": "Express.js",
+          "image": "/icons/express.svg"
+        },
+        {
+          "name": "REST API Development"
+        },
+        {
+          "name": "Prisma",
+          "image": "/icons/prisma.svg"
+        },
+        {
+          "name": "Firebase",
+          "image": "/icons/firebase.svg"
+        },
+        {
+          "name": "Zod"
+        }
+      ]
+    },
+    {
+      "title": "Databases",
+      "skills": [
+        {
+          "name": "PostgreSQL",
+          "image": "/icons/postgresql.svg"
+        },
+        {
+          "name": "MongoDB",
+          "image": "/icons/mongodb.svg"
+        },
+        {
+          "name": "Database Design"
+        }
+      ]
+    },
+    {
+      "title": "Libraries & Tools",
+      "skills": [
+        {
+          "name": "NumPy",
+          "image": "/icons/numpy.svg"
+        },
+        {
+          "name": "Pandas",
+          "image": "/icons/pandas.svg"
+        },
+        {
+          "name": "Matplotlib",
+          "image": "/icons/matplotlib.svg"
+        },
+        {
+          "name": "Seaborn"
+        },
+        {
+          "name": "Git",
+          "image": "/icons/git.svg"
+        },
+        {
+          "name": "GitHub",
+          "image": "/icons/github.svg"
+        },
+        {
+          "name": "GitHub Actions",
+          "image": "/icons/githubactions.svg"
+        },
+        {
+          "name": "Docker",
+          "image": "/icons/docker.svg"
+        },
+        {
+          "name": "Google Colab",
+          "image": "/icons/googlecolab.svg"
+        },
+        {
+          "name": "Kaggle",
+          "image": "/icons/kaggle.svg"
+        }
+      ]
+    },
+    {
+      "title": "Core CS",
+      "skills": [
+        {
+          "name": "Data Structures & Algorithms"
+        },
+        {
+          "name": "OOP"
+        },
+        {
+          "name": "DBMS"
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "course": "B.Sc. in Computer Science & Engineering",
+      "institution": "Sylhet Engineering College",
+      "period": "2022 - 2026",
+      "result": "CGPA 3.85 / 4.00 (With Distinction)",
+      "details": "Thesis: TRICON-AV - Audio-Visual Deepfake Detection using multimodal deep learning (PyTorch)"
+    },
+    {
+      "course": "Higher Secondary Certificate",
+      "institution": "Murari Chand College, Sylhet",
+      "period": "2020",
+      "result": "GPA 5.00 / 5.00",
+      "details": "Equivalent to grade 12"
+    },
+    {
+      "course": "Secondary School Certificate",
+      "institution": "Sylhet Government Pilot High School",
+      "period": "2018",
+      "result": "GPA 5.00 / 5.00",
+      "details": "Equivalent to grade 10"
+    }
+  ],
+  "experience": [],
+  "award": [
+    {
+      "title": "Inter-University Programming Contest",
+      "organization": "SUST CSE Carnival 2026",
+      "period": "12 Jul 2026",
+      "highlight": "48th",
+      "description": "Ranked 48th among 140+ university teams with team SEC_Return_Zero."
+    },
+    {
+      "title": "Intra-University Idea Presentation",
+      "organization": "SEC CSE Fest 2022",
+      "period": "24 Aug 2022",
+      "highlight": "7th",
+      "description": "Ranked 7th among 80+ participants and teams, pitching a technology solution to a panel of academic judges."
+    }
+  ],
+  "leadership": [
+    {
+      "title": "Lab Coordinator, Executive Committee",
+      "organization": "CSE Research Club, Sylhet Engineering College",
+      "period": "2025 - 2026",
+      "description": "Managed laboratory operations, equipment readiness and technical resources supporting student research activities."
+    },
+    {
+      "title": "Workshop Maintenance, Steering Committee",
+      "organization": "SEC Programming Club",
+      "period": "2025 - 2026",
+      "description": "Supported technical setup, session logistics and execution of club workshops."
+    }
+  ],
+  "language": [
+    {
+      "name": "Bangla",
+      "level": "Native"
+    },
+    {
+      "name": "Hindi",
+      "level": "Comfortable"
+    },
+    {
+      "name": "Sylheti",
+      "level": "Native"
+    },
+    {
+      "name": "English",
+      "level": "IELTS Academic 6.5, B2 (November 2026)"
+    }
+  ]
+}

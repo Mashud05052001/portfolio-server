@@ -1,28 +1,25 @@
-import { NextFunction, Request, Response } from 'express';
 import httpStatus from 'http-status';
-import { JwtPayload } from 'jsonwebtoken';
 import AppError from '../errors/AppError';
-import { jwtHelper } from '../utils/jwtToken';
+import { User } from '../modules/auth/user.model';
 import catchAsync from '../utils/catchAsync';
-import { User } from '../modules/user/user.model';
+import { verifyAccessToken } from '../utils/token';
 
-const auth = catchAsync(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const token = (req?.headers?.authorization as string)?.split(' ')[1];
-    if (!token) {
-      throw new AppError(httpStatus.UNAUTHORIZED, 'Token is missing!');
-    }
-    const decoded = jwtHelper.verifyAccessToken(token) as JwtPayload;
-    const user = await User.findOne({
-      email: decoded?.email,
-      role: decoded?.role,
-    });
-    if (!user) {
-      throw new AppError(httpStatus.UNAUTHORIZED, 'Unauthorized Access');
-    }
-    req.user = decoded as JwtPayload;
-    next();
-  },
-);
+/** Lets only the logged-in admin continue. */
+const auth = catchAsync(async (req, res, next) => {
+  const [type, token] = req.headers.authorization?.split(' ') ?? [];
+  if (type !== 'Bearer' || !token) {
+    throw new AppError(httpStatus.UNAUTHORIZED, 'Please log in first');
+  }
+
+  const { id, version } = verifyAccessToken(token);
+  if (!(await User.exists({ _id: id, sessionVersion: version }))) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      'Your session has ended. Please log in again.',
+    );
+  }
+  res.locals.userId = id;
+  next();
+});
 
 export default auth;
