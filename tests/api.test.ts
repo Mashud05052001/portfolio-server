@@ -66,16 +66,36 @@ const send = async (
   return { status: response.status, data: json?.data, json, response };
 };
 
-const login = (
+const getCookie = (response: Response, name: string) =>
+  response.headers.getSetCookie().find((text) => text.startsWith(`${name}=`)) ??
+  '';
+
+/** The first step of a login, which sends the code. */
+const startLogin = (
   password: string,
   ip?: string,
   email = 'admin@test.com',
   cookie?: string,
 ) => send('POST', '/auth/login', { body: { email, password }, ip, cookie });
 
-const getCookie = (response: Response, name: string) =>
-  response.headers.getSetCookie().find((text) => text.startsWith(`${name}=`)) ??
-  '';
+const confirmLogin = (cookie: string, code: string) =>
+  send('POST', '/auth/login/confirm', { cookie, body: { code } });
+
+/** Starts a login and returns what the second step needs. */
+const getCode = async (...args: Parameters<typeof startLogin>) => {
+  const started = await startLogin(...args);
+  if (started.status !== 200) return { started, cookie: '', code: '' };
+
+  const [cookie] = getCookie(started.response, 'waitingLogin').split(';');
+  const [code] = emails.at(-1)?.subject.match(/^\d{6}/) ?? [''];
+  return { started, cookie, code };
+};
+
+/** Both steps, or only the first one when it is refused. */
+const login = async (...args: Parameters<typeof startLogin>) => {
+  const { started, cookie, code } = await getCode(...args);
+  return started.status === 200 ? confirmLogin(cookie, code) : started;
+};
 
 before(async () => {
   await mongoose.connect(config.databaseUrl);
@@ -441,9 +461,11 @@ test('a login lasts one hour, however often it is renewed', async () => {
 
   const { version } = jwt.decode(refreshToken) as jwt.JwtPayload;
   const sign = (letter: string, expiresIn: number) =>
-    jwt.sign({ version }, letter.repeat(32) + config.adminPasswordHash, {
-      expiresIn,
-    });
+    jwt.sign(
+      { email: config.adminEmail, version },
+      letter.repeat(32) + config.adminPasswordHash,
+      { expiresIn },
+    );
   const renew = (secondsLeft: number) =>
     send('POST', '/auth/refresh-token', {
       cookie: `refreshToken=${sign('b', secondsLeft)}`,
@@ -507,16 +529,84 @@ test('a session renews and ends', async () => {
   );
 });
 
-test('a login from a new browser sends an alert', async () => {
-  emails.length = 0;
-  const { response } = await login('first-password', '6.6.6.6');
-  assert.equal(emails.length, 1);
-  assert.equal(emails[0].to, 'admin@test.com');
-  assert.match(emails[0].text, /Address: 6\.6\.6\.6/);
+test('a login needs the code from the email', async () => {
+  const { started, cookie, code } = await getCode('first-password', '6.6.6.6');
+  assert.deepEqual(started.data, { codeSecondsLeft: 60 });
+  assert.equal(getCookie(started.response, 'refreshToken'), '');
+  assert.match(
+    getCookie(started.response, 'waitingLogin'),
+    /Max-Age=60;.*HttpOnly; Secure; SameSite=Strict/,
+  );
+  const email = emails.at(-1);
+  assert.equal(email?.to, 'admin@test.com');
+  assert.match(email?.text ?? '', /Address: 6\.6\.6\.6/);
+  assert.ok(!JSON.stringify(started.json).includes(code));
 
-  const [device] = getCookie(response, 'knownDevice').split(';');
-  await login('first-password', '6.6.6.6', undefined, device);
-  assert.equal(emails.length, 1);
+  const wrong = code === '000000' ? '000001' : '000000';
+  assert.equal((await confirmLogin(cookie, wrong)).status, 400);
+  // The code is of no use in another browser.
+  assert.equal((await confirmLogin('waitingLogin=x', code)).status, 401);
+  assert.equal((await confirmLogin('', code)).status, 401);
+
+  // It works once, even when it is sent several times at the same moment.
+  const answers = await Promise.all([
+    confirmLogin(cookie, code),
+    confirmLogin(cookie, code),
+  ]);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 401]);
+});
+
+test('a login code stops after three tries, one minute or a logout', async () => {
+  const guessed = await getCode('first-password');
+  const wrong = guessed.code === '000000' ? '000001' : '000000';
+  const tries = [];
+  for (let i = 0; i < 3; i++) {
+    tries.push((await confirmLogin(guessed.cookie, wrong)).status);
+  }
+  assert.deepEqual(tries, [400, 400, 401]);
+  assert.equal((await confirmLogin(guessed.cookie, guessed.code)).status, 401);
+
+  const late = await getCode('first-password');
+  const codes = mongoose.connection.collection('logincodes');
+  const [saved] = await codes.find().sort({ expiresAt: -1 }).toArray();
+  const secondsLeft = (saved.expiresAt.getTime() - Date.now()) / 1000;
+  assert.ok(secondsLeft > 55 && secondsLeft <= 60);
+  assert.ok(!JSON.stringify(saved).includes(late.code));
+  await codes.updateMany({}, { $set: { expiresAt: new Date() } });
+  assert.equal((await confirmLogin(late.cookie, late.code)).status, 401);
+
+  const waiting = await getCode('first-password');
+  await send('POST', '/auth/logout', { token: await getToken() });
+  assert.equal((await confirmLogin(waiting.cookie, waiting.code)).status, 401);
+});
+
+test('without the email nobody gets in', async () => {
+  mail.isBroken = true;
+  const answer = await startLogin('first-password');
+  mail.isBroken = false;
+  assert.equal(answer.status, 503);
+  assert.equal(getCookie(answer.response, 'waitingLogin'), '');
+});
+
+test('every request must carry the email of the admin', async () => {
+  const token = await getToken();
+  const { version } = jwt.decode(token) as jwt.JwtPayload;
+  const sign = (letter: string, email?: string) =>
+    jwt.sign({ email, version }, letter.repeat(32) + config.adminPasswordHash, {
+      expiresIn: 60,
+    });
+  const read = async (token: string) =>
+    (await send('GET', '/contact', { token })).status;
+  assert.equal(await read(sign('a', 'admin@test.com')), 200);
+  assert.equal(await read(sign('a', 'other@test.com')), 401);
+  assert.equal(await read(sign('a')), 401);
+
+  // The browser then also loses its login cookie.
+  const refused = await send('POST', '/auth/refresh-token', {
+    cookie: `refreshToken=${sign('b', 'other@test.com')}`,
+  });
+  assert.equal(refused.status, 401);
+  assert.match(getCookie(refused.response, 'refreshToken'), /=;.*1970/);
 });
 
 test('guessing from many addresses stops, but not for the admin', async () => {
@@ -694,14 +784,84 @@ test('one address can not flood the API', async () => {
   assert.equal((await send('GET', '/section', { ip: '8.8.4.4' })).status, 200);
 });
 
-test('a new password ends every session', async () => {
+test('a forgotten password can be replaced by email', async () => {
   const token = await getToken();
+  const forgot = (email: string, ip?: string) =>
+    send('POST', '/auth/forgot-password', { body: { email }, ip });
+  const reset = (token: string, password: string) =>
+    send('POST', '/auth/reset-password', { body: { token, password } });
+
+  emails.length = 0;
+  const stranger = await forgot('nobody@test.com');
+  assert.equal(emails.length, 0);
+  const [first, second] = await Promise.all([
+    forgot('Admin@test.com '),
+    forgot('admin@test.com'),
+  ]);
+  assert.deepEqual(stranger.json, first.json);
+  assert.equal(second.status, 200);
+  assert.equal(emails.length, 2);
+  assert.equal(emails[0].to, 'admin@test.com');
+  const links = emails.map(
+    ({ text }) =>
+      text.match(/^http:\/\/localhost:3000\/reset-password#(\S+)$/m)?.[1] ?? '',
+  );
+  assert.ok(links[0] && links[0] !== links[1]);
+  const saved = await mongoose.connection
+    .collection('passwordresets')
+    .find()
+    .toArray();
+  assert.ok(!JSON.stringify(saved).includes(links[0]));
+
+  assert.equal((await reset('wrong', 'third-password')).status, 400);
+  // A password that is too short doesn't use up the link.
+  assert.equal((await reset(links[0], 'short')).status, 400);
+  assert.equal((await reset(links[0], 'third-password')).status, 200);
+  assert.equal(emails.at(-1)?.subject, 'Your dashboard password was changed');
+  assert.equal((await reset(links[0], 'other-password')).status, 400);
+  assert.equal((await reset(links[1], 'other-password')).status, 400);
+
+  assert.equal((await send('GET', '/auth/me', { token })).status, 401);
+  await mongoose.connection.collection('ratelimits').deleteMany({});
+  assert.equal((await login('first-password')).status, 401);
+  assert.equal((await login('third-password')).status, 200);
+});
+
+test('links for a new password are limited and run out', async () => {
+  const forgot = () =>
+    send('POST', '/auth/forgot-password', {
+      body: { email: 'nobody@test.com' },
+      ip: '9.9.9.9',
+    });
+  const answers = await Promise.all([forgot(), forgot(), forgot(), forgot()]);
+  assert.deepEqual(
+    answers.map(({ status }) => status).sort(),
+    [200, 200, 200, 429],
+  );
+
+  emails.length = 0;
+  await send('POST', '/auth/forgot-password', {
+    body: { email: 'admin@test.com' },
+  });
+  const token = emails[0].text.match(/#(\S+)/)?.[1];
+  await mongoose.connection
+    .collection('passwordresets')
+    .updateMany({}, { $set: { expiresAt: new Date() } });
+  const late = await send('POST', '/auth/reset-password', {
+    body: { token, password: 'other-password' },
+  });
+  assert.equal(late.status, 400);
+});
+
+test('a new password ends every session', async () => {
+  const token = (await login('third-password')).data.accessToken;
   config.adminPasswordHash = await bcrypt.hash('second-password', 10);
   config.adminEmail = 'new@test.com';
   await mongoose.connection.collection('ratelimits').deleteMany({});
 
   assert.equal((await send('GET', '/auth/me', { token })).status, 401);
-  assert.equal((await login('first-password')).status, 401);
+  // Also when the old one was replaced by email before.
+  assert.equal((await login('third-password')).status, 401);
   assert.equal((await login('second-password')).status, 401);
   assert.equal(
     (await login('second-password', undefined, 'new@test.com')).status,

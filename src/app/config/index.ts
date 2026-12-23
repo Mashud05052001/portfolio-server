@@ -37,7 +37,8 @@ const envSchema = z
     // website pass on each visitor's own address for the login limit.
     PROXY_SECRET: secret('PROXY_SECRET').or(z.literal('')).optional(),
 
-    // Optional: the Gmail account that sends contact messages and login alerts.
+    // The Gmail account that sends the login codes and contact messages. Only
+    // optional on your own computer, where the terminal shows the emails.
     CONTACT_EMAIL_USER: z.string().optional(),
     // Google shows it in groups of four, but the spaces are not part of it.
     CONTACT_EMAIL_APP_PASSWORD: z

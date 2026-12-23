@@ -17,14 +17,16 @@ npm run dev              # http://localhost:5000
 
 Start the website as well and open http://localhost:3000/add-info.
 
-The login is `ADMIN_EMAIL` and a password whose hash is in `ADMIN_PASSWORD_HASH`. The password itself is saved nowhere. To change it:
+The login is `ADMIN_EMAIL` and a password whose hash is in `ADMIN_PASSWORD_HASH`. The password itself is saved nowhere. To change it, use "Forgot password?" on the login page. The new hash is then kept in the database. Without access to the email account, change it in the settings instead, which always wins:
 
 1. Run `npm run hash-password`, type the new password and copy the hash.
 2. Put it in the `.env` file and restart the server. On Vercel, change `ADMIN_PASSWORD_HASH` in the settings and redeploy.
 
 Every old session then ends.
 
-A login lasts one hour, or until the browser is closed. The access token lasts one minute and is renewed in the background, but never beyond that hour. After it, the email and password are needed again.
+A login has two steps: the email and password, then a code from an email to `ADMIN_EMAIL`. The code works for one minute. So the login needs `CONTACT_EMAIL_USER` and `CONTACT_EMAIL_APP_PASSWORD`. On your own computer you can leave them empty, and the emails appear in the terminal.
+
+A login lasts one hour, or until the browser is closed. The access token lasts one minute and is renewed in the background, but never beyond that hour. After it, both steps are needed again.
 
 ## Put it online with Vercel
 
@@ -32,7 +34,7 @@ A login lasts one hour, or until the browser is closed. The access token lasts o
 2. Create the Vercel project from this folder and add the variables of `.env.example` in its settings. Use new values for the password and the secrets, not the ones from your computer.
    - `CLIENT_URLS`: the address of the live website
    - `PROXY_SECRET`: a random text, the same as `API_PROXY_SECRET` on the website
-   - `CONTACT_EMAIL_USER` and `CONTACT_EMAIL_APP_PASSWORD`: the Gmail account that sends the emails
+   - `CONTACT_EMAIL_USER` and `CONTACT_EMAIL_APP_PASSWORD`: the Gmail account that sends the emails. Without them nobody can log in
    - `CRON_SECRET`: another random text. Vercel uses it to start the daily backup
    - the three Cloudinary keys, for images and backups
    - Leave out `PORT`.
@@ -49,9 +51,11 @@ A login lasts one hour, or until the browser is closed. The access token lasts o
 | --- | --- |
 | Contact messages | 2 per hour from one device, 5 per hour from one address, 40 per day in total |
 | Login | 5 tries in 15 minutes from one address, 30 per hour in total. Browsers that logged in before are left out of the total, so nobody can lock the admin out |
+| Login code | 3 tries within one minute, only in the browser that asked for it |
+| Links for a new password | 3 per hour for one address, 20 per day in total |
 | All requests | 200 per minute from one address |
 
-A login from a new browser sends an email to `ADMIN_EMAIL`.
+Every request that changes something, or reads messages or backups, must carry a token with the email of the admin. Anything else is refused, and the dashboard logs out.
 
 ## Backups
 
@@ -83,6 +87,7 @@ Everything starts with `/api`. Reading is public, changing needs a login.
 | `/contact` | Takes contact messages from the website, and lists them for the admin |
 | `/backup`, `/backup/restore` | The backups |
 | `/image` | Uploads an image, such as a skill icon |
-| `/auth/login`, `/auth/refresh-token`, `/auth/logout`, `/auth/me` | The login. Five wrong tries block an address for 15 minutes |
+| `/auth/login`, `/auth/login/confirm`, `/auth/refresh-token`, `/auth/logout`, `/auth/me` | The login. Five wrong tries block an address for 15 minutes |
+| `/auth/forgot-password`, `/auth/reset-password` | A new password by email |
 
 To add a new kind of list, add an entry in `src/app/modules/content/contentTypes.ts`.
